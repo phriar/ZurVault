@@ -257,6 +257,11 @@
        listings, same "don't hardcode what varies" approach as Item Type
        below. -->
   <select id="collectionFilter" aria-label="Collection"><option value="">All Collections</option></select>
+  <!-- Low-mint toggle: every listing whose edition number (the "3" in
+       "(3/500)", via editionParts()) is 10 or under, across all
+       collections — the "show me every 3/" search, widened to #1–#10.
+       Stacks with every other filter. -->
+  <button class="pill" id="lowMintToggle" aria-pressed="false" title="Only listings with mint number 10 or under">Mint #10 &amp; Under</button>
   <div class="view-toggle" id="viewToggle">
     <button class="pill active" data-view="grid">Grid</button>
     <button class="pill" data-view="list">List</button>
@@ -314,6 +319,8 @@ let searchQuery = '';
 let selectedTier = null;
 let selectedCollection = '';
 let currentView = 'grid';
+const LOW_MINT_MAX = 10;
+let lowMintOnly = false;
 
 // Every item carries `market` ('me'/'os') from load time on, so the
 // render layer never has to guess which shape it's holding. The two
@@ -392,6 +399,14 @@ function matchesSearch(item, q){
     return !!e && e.num === digits;
   }
   return `${item.name || ''} ${item.sub || item.character || ''}`.toLowerCase().includes(q);
+}
+
+// Low-mint filter: edition number LOW_MINT_MAX or under. Same
+// editionParts() parse as the "3/" search, so listings without an
+// "(n/total)" suffix — and the Bat Cowl "(0/1)" badges — never match.
+function isLowMint(item){
+  const e = editionParts(item.name);
+  return !!e && Number(e.num) <= LOW_MINT_MAX;
 }
 
 // rarityPct, when present, is that collection's fixed supply-distribution
@@ -486,13 +501,14 @@ function render(){
     .filter(i => !selectedTier || i.rarity === selectedTier)
     .filter(i => !selectedItemType || i.itemType === selectedItemType)
     .filter(i => !selectedCollection || i.sub === selectedCollection)
+    .filter(i => !lowMintOnly || isLowMint(i))
     .slice()
     .sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
 
   if(items.length === 0){
     gridEl.className = currentView;
-    const hint = (minPrice !== null || maxPrice !== null || searchQuery || selectedTier || selectedItemType || selectedCollection)
-      ? 'Try a wider price range, a different search, a different rarity tier, a different item type, or a different collection.'
+    const hint = (minPrice !== null || maxPrice !== null || searchQuery || selectedTier || selectedItemType || selectedCollection || lowMintOnly)
+      ? 'Try a wider price range, a different search, a different rarity tier, a different item type, a different collection, or turning off the low-mint filter.'
       : 'Check back later.';
     gridEl.innerHTML = `<div class="empty">Nothing matches this filter right now.<br>${hint}</div>`;
     return;
@@ -662,6 +678,17 @@ function activateMarket(m){
 ZurOS.mountMarketSwitch(document.getElementById('marketSwitch'), currentMarket, activateMarket);
 marketSubEl.hidden = currentMarket !== 'os';
 
+const lowMintToggleEl = document.getElementById('lowMintToggle');
+function setLowMint(on){
+  lowMintOnly = on;
+  lowMintToggleEl.classList.toggle('active', on);
+  lowMintToggleEl.setAttribute('aria-pressed', String(on));
+}
+lowMintToggleEl.addEventListener('click', () => {
+  setLowMint(!lowMintOnly);
+  render();
+});
+
 collectionFilterEl.addEventListener('change', () => {
   selectedCollection = collectionFilterEl.value;
   render();
@@ -686,6 +713,8 @@ collectionFilterEl.addEventListener('change', () => {
     minPriceEl.value = min;
     minPrice = min;
   }
+  // ?lowmint=1 turns on the "Mint #10 & Under" toggle, so the view is linkable.
+  if(params.get('lowmint') === '1') setLowMint(true);
   const max = parsePriceInput({ value: params.get('max') || '' });
   if(max !== null){
     maxPriceEl.value = max;
