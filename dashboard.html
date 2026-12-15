@@ -168,6 +168,63 @@
     font-size:.94rem; color:rgba(143,111,232,0.92);
   }
   .leaderboard-row{ cursor:pointer; }
+  /* Best Sellers / Highest Sales sub-controls: marketplace switch (shared
+     ZurOS.mountMarketSwitch, its padding reset for this page's .wrap) and
+     the 24h / 7d / 30d period pills. Hidden on the floor-history views,
+     which are still Magic Eden only. */
+  #salesControls{ display:none; margin-bottom:20px; }
+  #salesControls .zv-market{ padding:0 0 14px; }
+  .period-row{ display:flex; gap:8px; flex-wrap:wrap; }
+  .sales-note{ font-size:.85rem; line-height:1.55; color:rgba(255,255,255,0.6); margin-top:12px; }
+  /* rgba(255,255,255,0.6) on #0a0a0a ≈ 7.3:1 — clears AA for small text. */
+  /* Best Sellers cards: cover, title + stats, a sale-price chart (every
+     sale in the window, oldest → newest, positioned by time) with the
+     individual prices listed underneath, and a trend badge. Colors are
+     all reused from this page's existing audited set (--gold line, cyan
+     latest dot, #4ade80 up / #e07a5f down with +/- and ▲/▼ as non-color
+     cues), nothing new to vet for contrast. */
+  .seller{
+    background:var(--ink); display:grid; grid-template-columns:34px 60px minmax(0,1fr) 220px 120px;
+    align-items:center; gap:16px; padding:14px 16px; color:#fff; text-decoration:none; transition:background .15s;
+  }
+  .seller:hover{ background:rgba(143,111,232,0.06); }
+  .seller .rank{ font-family:'DM Mono',monospace; font-size:1.15rem; color:rgba(143,111,232,0.92); text-align:center; }
+  .seller.top3 .rank{ color:var(--cyan); }
+  .seller img{ width:60px; height:90px; object-fit:cover; border-radius:3px; background:rgba(255,255,255,0.03); box-shadow:0 4px 14px rgba(0,0,0,0.5); }
+  .seller .sub{
+    font-family:'DM Mono',monospace; font-size:.94rem; letter-spacing:.14em; text-transform:uppercase;
+    color:rgba(143,111,232,0.92); margin-bottom:4px; overflow-wrap:anywhere;
+  }
+  .seller .sold{ font-family:'Cormorant Garamond',serif; font-size:1.35rem; color:rgba(255,255,255,0.9); }
+  .seller .sold b{ font-weight:500; color:#fff; }
+  .seller .stats{ font-family:'DM Mono',monospace; font-size:.8rem; color:rgba(255,255,255,0.6); margin-top:4px; line-height:1.5; }
+  /* Scales uniformly (no preserveAspectRatio="none") so dots stay round
+     when the chart widens on mobile; capped so it doesn't get tall. */
+  .seller .chart svg{ display:block; width:100%; max-width:320px; height:auto; overflow:visible; }
+  .seller .chart .one-sale{ height:44px; display:flex; align-items:center; font-size:.72rem; color:rgba(255,255,255,0.6); }
+  .sale-prices{ display:flex; flex-wrap:wrap; gap:3px; margin-top:6px; }
+  .sale-prices span{
+    font-family:'DM Mono',monospace; font-size:.66rem; color:rgba(255,255,255,0.7);
+    border:1px solid var(--border); border-radius:8px; padding:1px 5px; white-space:nowrap;
+  }
+  .sale-prices span.latest{ color:var(--cyan); border-color:rgba(77,232,255,0.35); }
+  .sale-prices span.more{ border-style:dashed; color:rgba(255,255,255,0.55); }
+  .seller .side{ text-align:right; }
+  .trend{ display:inline-block; font-family:'DM Mono',monospace; font-size:.85rem; padding:3px 9px; border-radius:12px; border:1px solid var(--border); white-space:nowrap; }
+  .trend.up{ color:#4ade80; border-color:rgba(74,222,128,0.35); background:rgba(74,222,128,0.07); }
+  .trend.down{ color:#e07a5f; border-color:rgba(224,122,95,0.35); background:rgba(224,122,95,0.07); }
+  .trend.flat, .trend.na{ color:rgba(255,255,255,0.6); }
+  .seller .avg{ font-family:'DM Mono',monospace; font-size:1rem; color:rgba(255,255,255,0.9); margin-top:8px; white-space:nowrap; }
+  .seller .avg-label{ font-family:'DM Mono',monospace; font-size:.66rem; letter-spacing:.08em; text-transform:uppercase; color:rgba(255,255,255,0.55); }
+  .seller .me-tag{ margin-top:6px; }
+  @media (max-width:760px){
+    .seller{ grid-template-columns:28px 50px minmax(0,1fr); gap:12px; }
+    .seller img{ width:50px; height:75px; }
+    .seller .chart{ grid-column:2 / -1; }
+    .seller .side{ grid-column:2 / -1; text-align:left; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+    .seller .side .avg, .seller .me-tag{ margin-top:0; }
+  }
+  .list-row .stats{ font-family:'DM Mono',monospace; font-size:.85rem; color:rgba(255,255,255,0.6); margin-top:3px; }
 
   footer{ padding:32px 0 44px; text-align:left; font-size:.7rem; letter-spacing:.1em; color:rgba(255,255,255,0.5); text-transform:uppercase; }
   footer a{ color:rgba(143,111,232,0.92); text-decoration:none; }
@@ -180,28 +237,38 @@
 
 <div class="wrap">
   <h1>Price <span>Dashboard</span></h1>
-  <p class="sub">Daily floor-price trend across every tracked collection at once, sorted by biggest mover — a quick scan instead of opening a tab per collection.</p>
-  <p class="note">Magic Eden has no historical floor-price API, so history can't be backfilled — it only started accumulating from when this page first shipped. New collections still show a flat single-point sparkline until a few daily cron cycles have run.</p>
+  <p class="sub">What's actually selling — every sale price, whether it's trending up or down, and what's listed right now — plus daily floor-price trends across every tracked collection.</p>
+  <p class="note" id="historyNote" hidden>Magic Eden has no historical floor-price API, so history can't be backfilled — it only started accumulating from when this page first shipped. New collections still show a flat single-point sparkline until a few daily cron cycles have run.</p>
 
   <div id="status"><span class="dot"></span>Loading&hellip;</div>
   <div id="banner"></div>
 
   <div class="sort-row" id="sortRow">
-    <button class="pill active" data-sort="all">All</button>
+    <button class="pill active" data-sort="top-sellers">Best Sellers</button>
+    <button class="pill" data-sort="top-sales">Highest Sales</button>
+    <button class="pill" data-sort="all">Floor Trends</button>
     <button class="pill" data-sort="gainers">Biggest Gainers</button>
     <button class="pill" data-sort="losers">Biggest Losers</button>
-    <button class="pill" data-sort="top-sellers">Best Sellers</button>
-    <button class="pill" data-sort="top-sales">Highest Sales</button>
+  </div>
+
+  <div id="salesControls">
+    <div id="marketSwitch"></div>
+    <div class="period-row" id="periodRow">
+      <button class="pill active" data-period="7">Last 7 Days</button>
+      <button class="pill" data-period="30">Last 30 Days</button>
+    </div>
+    <div class="sales-note" id="salesNote" hidden></div>
   </div>
 
   <div class="rows" id="rows"></div>
 
   <footer>
-    Live floor-price history via Magic Eden public API · <a href="index.html">zurvault.com</a>
+    Live floor-price history via Magic Eden public API · sales via Magic Eden and OpenSea · <a href="index.html">zurvault.com</a>
     <p class="support-note">Built by a collector, for collectors. Zur is free to use. If it's helped you find something for your collection, support is welcome, never expected.</p>
   </footer>
 <script src="/site-footer.js"></script>
 </div>
+<script src="/os-data.js"></script>
 <script>
 const ME_PROXY_BASE = "https://zurvault-proxy.stholt.workers.dev";
 const ME_BASE = ME_PROXY_BASE + "/v2";
@@ -213,7 +280,36 @@ const sortRowEl = document.getElementById('sortRow');
 
 let allCollections = [];
 let allSales = []; // from /v2/dc-summary — only Best Sellers/Highest Sales read this; the rest of this page runs entirely on /v2/dc-history
-let currentSort = 'all';
+let currentSort = 'top-sellers';
+// Best Sellers / Highest Sales can read either marketplace (never mixed
+// into one list — same rule as every other page), over a chosen window.
+// Listings are kept too so each Best Sellers row can show what's for sale
+// right now — the "what should I list, and at what price" question.
+let meListings = [];
+let osSales = [], osListings = [], osSalesScope = 'collections', osLoaded = false, osFailed = false;
+let salesMarket = ZurOS.getMarket();
+let periodDays = 7;
+
+function toMs(ts){
+  if(ts === null || ts === undefined || ts === '') return null;
+  if(typeof ts === 'number') return ts > 1e12 ? ts : ts * 1000;
+  const t = new Date(ts).getTime();
+  return isNaN(t) ? null : t;
+}
+function salesInPeriod(){
+  const source = salesMarket === 'os' ? osSales : allSales;
+  const cutoff = Date.now() - periodDays * 86400000;
+  return source.filter(s => { const t = toMs(s.soldAt); return t !== null && t >= cutoff; });
+}
+function periodLabel(){ return `${periodDays} days`; }
+function fmtSol(n){ return n >= 10 ? n.toFixed(1) : n >= 1 ? n.toFixed(2) : n.toFixed(3); }
+// Best Sellers rows link to the collection on whichever marketplace is
+// selected. OpenSea: the per-issue collection slug when known, else the
+// candy-dc catch-all.
+function collectionUrl(r){
+  if(r.market === 'os') return `https://opensea.io/collection/${encodeURIComponent(r.collectionSlug || 'candy-dc')}`;
+  return `https://magiceden.io/marketplace/${encodeURIComponent(r.symbol)}`;
+}
 
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
 
@@ -344,6 +440,11 @@ function sortLosers(list){
 }
 
 function render(){
+  const salesView = currentSort === 'top-sellers' || currentSort === 'top-sales';
+  document.getElementById('salesControls').style.display = salesView ? 'block' : 'none';
+  document.getElementById('historyNote').hidden = salesView;
+  if(salesView) updateSalesNote();
+  refreshStatus(salesView);
   if(currentSort === 'top-sellers') return renderTopSellers();
   if(currentSort === 'top-sales') return renderHighestSales();
   renderMovers();
@@ -401,66 +502,168 @@ function renderMovers(){
   }).join('');
 }
 
-// Ranks sub-collections by number of sales in the 30-day window (allSales
-// is already scoped to that window server-side — see SALES_WINDOW_SECS in
-// me-proxy-worker.js). Sale count rather than volume, per the "what's
-// actively moving" framing — a $5 item selling 20 times outranks a single
-// big-ticket sale here. Ported from index.html's Best Sellers tab; the
-// only real change is the destination for each row — that page could
-// jump straight to a pre-filtered Recent Sales tab, this page has no
-// such view, so a row links out to the collection on Magic Eden instead.
+// Best Sellers: ranks collections (one collection = one issue) by number of
+// sales in the selected window — 24 hours, 7 days or 30 days — on the
+// selected marketplace. Sale count rather than volume, per the "what are
+// people actually buying" framing: a cheap issue selling 20 times outranks
+// one big-ticket sale. Each row also shows the average sale price and
+// what's listed right now (count + lowest price), so it doubles as a
+// "what should I list, and where should I price it" view. The window is
+// capped by the Worker's own 30-day sales window (SALES_WINDOW_SECS).
+function median(nums){
+  const a = nums.slice().sort((x, y) => x - y);
+  const m = Math.floor(a.length / 2);
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+}
+// Trend = median price of the newer half of the window's sales vs the
+// older half (just last vs first with only 2–3 sales). Median, not mean,
+// so one Legendary copy selling inside a run of Commons doesn't fake a
+// spike. Within ±3% reads as flat.
+function saleTrend(prices){
+  if(prices.length < 2) return null;
+  let older, newer;
+  if(prices.length < 4){ older = prices[0]; newer = prices[prices.length - 1]; }
+  else{
+    const h = Math.floor(prices.length / 2);
+    older = median(prices.slice(0, h));
+    newer = median(prices.slice(prices.length - h));
+  }
+  if(!older) return null;
+  return (newer - older) / older;
+}
+function trendBadge(change){
+  if(change === null) return `<span class="trend na">1 sale</span>`;
+  if(Math.abs(change) < 0.03) return `<span class="trend flat">&#9644; flat</span>`;
+  const pct = Math.round(Math.abs(change) * 100);
+  return change > 0 ? `<span class="trend up">&#9650; +${pct}%</span>` : `<span class="trend down">&#9660; -${pct}%</span>`;
+}
+// Every sale in the window as a dot, evenly spaced oldest → newest (by
+// order, not clock time — sales bunch up on single days, and time
+// spacing squashed those into vertical lines), y by price, joined by a
+// line with a soft fill. Latest sale is the cyan dot; hover a dot for
+// its date and price.
+function renderSaleChart(sales, idx){
+  if(sales.length < 2) return `<div class="one-sale">Only one sale this window</div>`;
+  const W = 220, H = 44, PAD = 4;
+  const prices = sales.map(s => s.price);
+  const max = Math.max(...prices), min = Math.min(...prices), range = max - min || 1;
+  const pts = sales.map((s, i) => ({
+    x: PAD + (i / (sales.length - 1)) * (W - PAD * 2),
+    y: max === min ? H / 2 : H - PAD - ((s.price - min) / range) * (H - PAD * 2),
+    s,
+  }));
+  const line = pts.map((c, i) => `${i ? 'L' : 'M'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+  const area = `${line} L${pts[pts.length - 1].x.toFixed(1)},${H} L${pts[0].x.toFixed(1)},${H} Z`;
+  const dots = pts.map((c, i) => {
+    const end = i === pts.length - 1;
+    const when = new Date(c.s.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    return `<circle class="spark-dot${end ? ' end' : ''}" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${end ? 3 : 2.2}"><title>${esc(when)}: ${fmtSol(c.s.price)} SOL</title></circle>`;
+  }).join('');
+  return `
+    <svg viewBox="0 0 ${W} ${H}" aria-label="Sale prices over the last ${periodLabel()}">
+      <defs><linearGradient id="sg-${idx}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="spark-stop-a"/><stop offset="100%" class="spark-stop-b"/></linearGradient></defs>
+      <path fill="url(#sg-${idx})" d="${area}"/>
+      <path class="spark-line" d="${line}"/>
+      ${dots}
+    </svg>`;
+}
+// Each sale's price, oldest → newest, latest highlighted. Long runs keep
+// the newest 10 and note how many earlier ones the chart also covers.
+function renderSalePrices(sales){
+  const SHOW = 10;
+  const shown = sales.slice(-SHOW);
+  const more = sales.length - shown.length;
+  return `<div class="sale-prices">${more > 0 ? `<span class="more">+${more} earlier</span>` : ''}${shown.map((s, i) =>
+    `<span${i === shown.length - 1 ? ' class="latest"' : ''} title="${esc(new Date(s.t).toLocaleString())}">${fmtSol(s.price)}</span>`
+  ).join('')}</div>`;
+}
+
 function renderTopSellers(){
   bannerEl.style.display = 'none';
+  if(salesMarket === 'os' && !osLoaded){
+    rowsEl.innerHTML = `<div class="empty">${osFailed ? 'Could not load OpenSea sales. Try reloading in a moment.' : 'Loading OpenSea sales&hellip;'}</div>`;
+    return;
+  }
+  const sales = salesInPeriod();
+
   const bySub = new Map();
-  for(const s of allSales){
+  for(const s of sales){
     if(!s.sub) continue;
-    const cur = bySub.get(s.sub) || { sub: s.sub, symbol: s.symbol, count: 0, volume: 0, image: s.image };
+    const cur = bySub.get(s.sub) || { sub: s.sub, symbol: s.symbol, collectionSlug: s.collectionSlug, market: salesMarket, count: 0, volume: 0, priced: [], image: s.image, lastAt: 0 };
     cur.count++;
-    cur.volume += (s.price || 0);
+    const t = toMs(s.soldAt) || 0;
+    if(typeof s.price === 'number'){ cur.volume += s.price; cur.priced.push({ price: s.price, t }); }
+    if(t > cur.lastAt){ cur.lastAt = t; if(s.image) cur.image = s.image; }
+    if(!cur.collectionSlug && s.collectionSlug) cur.collectionSlug = s.collectionSlug;
     bySub.set(s.sub, cur);
   }
-  const ranked = [...bySub.values()].sort((a, b) => b.count - a.count).slice(0, 15);
+  // Most sales first; tie-break on volume, then most recent sale.
+  const ranked = [...bySub.values()]
+    .sort((a, b) => b.count - a.count || b.volume - a.volume || b.lastAt - a.lastAt)
+    .slice(0, 25);
 
   if(ranked.length === 0){
-    rowsEl.innerHTML = `<div class="empty">No sales in the last 30 days yet.<br>Check back later.</div>`;
+    rowsEl.innerHTML = `<div class="empty">No ${ZurOS.marketLabel(salesMarket)} sales in the last ${periodLabel()}.<br>Try the 30-day window or the other marketplace.</div>`;
     return;
   }
 
+  // Current supply per collection on the same marketplace.
+  const supply = new Map();
+  for(const l of (salesMarket === 'os' ? osListings : meListings)){
+    if(!l.sub || typeof l.price !== 'number') continue;
+    const cur = supply.get(l.sub) || { count: 0, floor: Infinity };
+    cur.count++;
+    if(l.price < cur.floor) cur.floor = l.price;
+    supply.set(l.sub, cur);
+  }
+
   rowsEl.innerHTML = ranked.map((r, idx) => {
-    const meUrl = `https://magiceden.io/marketplace/${encodeURIComponent(r.symbol)}`;
+    const saleList = r.priced.sort((a, b) => a.t - b.t);
+    const prices = saleList.map(x => x.price);
+    const avg = prices.length ? prices.reduce((a, b) => a + b, 0) / prices.length : null;
+    const sup = supply.get(r.sub);
+    const supplyText = sup ? `${sup.count} listed now · floor ${fmtSol(sup.floor)} SOL` : 'none listed right now';
+    const track = r.market === 'me' ? ` data-track="me" data-track-context="${esc(r.symbol || '')}"` : '';
     return `
-    <a class="list-row leaderboard-row" href="${esc(meUrl)}" target="_blank" rel="noopener" data-track="me" data-track-context="${esc(r.symbol)}">
-      <div class="rank">#${idx + 1}</div>
-      <img ${r.image ? `src="${esc(r.image)}"` : ''} loading="lazy" onerror="this.style.opacity=0.2">
+    <a class="seller${idx < 3 ? ' top3' : ''}" href="${esc(collectionUrl(r))}" target="_blank" rel="noopener"${track}>
+      <div class="rank">${idx + 1}</div>
+      <img ${r.image ? `src="${esc(r.image)}"` : ''} alt="" loading="lazy" onerror="this.style.opacity=0.2">
       <div class="info">
         <div class="sub">${esc(r.sub)}</div>
-        <div class="name">${r.count} sold in 30 days</div>
+        <div class="sold"><b>${r.count}</b> sold in ${periodLabel()}</div>
+        <div class="stats">${fmtSol(r.volume)} SOL volume${r.lastAt ? ` · last sale ${timeAgo(r.lastAt)}` : ''}<br>${supplyText}</div>
       </div>
-      <div class="price-col">
-        <div class="price">${r.volume.toFixed(2)} SOL</div>
-        <div class="mint">total volume</div>
+      <div class="chart">
+        ${renderSaleChart(saleList, idx)}
+        ${prices.length ? renderSalePrices(saleList) : ''}
+      </div>
+      <div class="side">
+        ${trendBadge(saleTrend(prices))}
+        ${avg !== null ? `<div class="avg">${fmtSol(avg)} SOL</div><div class="avg-label">avg sale</div>` : ''}
+        <div class="me-tag">${ZurOS.marketLabel(r.market)} &#8599;</div>
       </div>
     </a>
   `;
   }).join('');
 }
 
-// Top 20 highest-priced individual sales in the 30-day window, across
-// every tracked collection at once — no sub-collection filter, unlike
-// index.html's version, since this page has no such control. Ported
-// from index.html's Highest Sales tab (list-row layout only; that page's
-// grid/list toggle doesn't exist here).
+// Top 20 highest-priced individual sales in the selected window and
+// marketplace, across every tracked collection at once.
 function renderHighestSales(){
   bannerEl.style.display = 'none';
-  const items = allSales.slice().sort((a, b) => (b.price ?? -Infinity) - (a.price ?? -Infinity)).slice(0, 20);
+  if(salesMarket === 'os' && !osLoaded){
+    rowsEl.innerHTML = `<div class="empty">${osFailed ? 'Could not load OpenSea sales. Try reloading in a moment.' : 'Loading OpenSea sales&hellip;'}</div>`;
+    return;
+  }
+  const items = salesInPeriod().sort((a, b) => (b.price ?? -Infinity) - (a.price ?? -Infinity)).slice(0, 20);
 
   if(items.length === 0){
-    rowsEl.innerHTML = `<div class="empty">No sales in the last 30 days yet.<br>Check back later.</div>`;
+    rowsEl.innerHTML = `<div class="empty">No ${ZurOS.marketLabel(salesMarket)} sales in the last ${periodLabel()}.<br>Try a longer window or the other marketplace.</div>`;
     return;
   }
 
   rowsEl.innerHTML = items.map((i, idx) => `
-    <a class="list-row" href="${esc(i.pdpUrl)}" target="_blank" rel="noopener" data-track="me" data-track-context="${esc(i.symbol)}" data-track-mint="${esc(i.mint)}">
+    <a class="list-row" href="${esc(i.pdpUrl)}" target="_blank" rel="noopener"${ZurOS.trackAttrs(i, i.mint, esc)}>
       <div class="rank">#${idx + 1}</div>
       <img ${i.image ? `src="${esc(i.image)}"` : ''} loading="lazy" onerror="this.style.opacity=0.2">
       <div class="info">
@@ -469,24 +672,70 @@ function renderHighestSales(){
       </div>
       <div class="price-col">
         <div class="price">${i.price !== null ? i.price + ' SOL' : '—'}</div>
-        <div class="me-tag">Magic Eden &#8599;</div>
+        ${ZurOS.marketTag(i)}
         ${i.soldAt ? `<div class="time">${timeAgo(i.soldAt)}</div>` : ''}
       </div>
     </a>
   `).join('');
 }
 
+function updateSalesNote(){
+  const el = document.getElementById('salesNote');
+  if(salesMarket === 'os' && osLoaded && osSalesScope === 'recent'){
+    el.textContent = 'OpenSea per-collection sales are still being gathered, so this only covers the most recent sales feed for now — counts will grow as the next few refresh cycles run.';
+    el.hidden = false;
+  }else{
+    el.hidden = true;
+  }
+}
+
+async function loadOpenSea(force){
+  try{
+    const d = await ZurOS.load(force);
+    osSales = d.sales || [];
+    osListings = d.listings || [];
+    osSalesScope = d.salesScope;
+    osLoaded = true;
+    osFailed = false;
+  }catch(e){
+    console.error('OpenSea load failed (Best Sellers/Highest Sales only):', e);
+    if(!osLoaded) osFailed = true;
+  }
+  if(salesMarket === 'os') render();
+}
+
+// Status line is per view: floor views describe dc-history, sales views
+// describe the sales feed for the selected marketplace.
+let historyStatus = { text: 'Loading…', isErr: false };
+let meSalesStatus = { text: 'Loading…', isErr: false };
+function refreshStatus(salesView){
+  if(!salesView) return setStatus(historyStatus.text, historyStatus.isErr);
+  if(salesMarket === 'os'){
+    if(osFailed) return setStatus('Could not reach the OpenSea sales service. Try reloading in a moment.', true);
+    if(!osLoaded) return setStatus('Loading…');
+    return setStatus(`${salesInPeriod().length} OpenSea sale(s) in the last ${periodLabel()}.`);
+  }
+  if(meSalesStatus.isErr) return setStatus(meSalesStatus.text, true);
+  setStatus(`${salesInPeriod().length} Magic Eden sale(s) in the last ${periodLabel()}.`);
+}
+
 async function load(){
-  setStatus('Loading…');
+  // Floor history (dc-history) and Magic Eden sales (dc-summary) load
+  // independently — Best Sellers is the default view now, so a history
+  // outage must not keep the sales views from loading.
+  await Promise.all([loadHistory(), loadMeSales()]);
+  render();
+}
+
+async function loadHistory(){
   try{
     const res = await fetch(`${ME_BASE}/dc-history`);
     if(!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
 
     if(data.notReady || !data.collections || data.collections.length === 0){
-      setStatus('Price history is still setting up — check back once the Worker has run a cron cycle or two.', true);
+      historyStatus = { text: 'Price history is still setting up — check back once the Worker has run a cron cycle or two.', isErr: true };
       allCollections = [];
-      render();
       return;
     }
 
@@ -502,28 +751,25 @@ async function load(){
 
     const withHistory = allCollections.filter(c => c.change !== null).length;
     const updated = data.updatedAt ? new Date(data.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
-    setStatus(`${allCollections.length} collection(s) tracked, ${withHistory} with enough history to show a trend · updated ${updated}.`);
+    historyStatus = { text: `${allCollections.length} collection(s) tracked, ${withHistory} with enough history to show a trend · updated ${updated}.`, isErr: false };
   }catch(e){
     console.error(e);
-    setStatus('Could not reach the history service. Try reloading in a moment.', true);
-    return;
+    historyStatus = { text: 'Could not reach the history service. Try reloading in a moment.', isErr: true };
   }
+}
 
-  // Best-effort, separate from the dc-history load above: only Best
-  // Sellers/Highest Sales read this, so a failure here just means those
-  // two views show their own empty state rather than breaking the page
-  // (which runs entirely on dc-history otherwise).
+async function loadMeSales(){
   try{
     const salesRes = await fetch(`${ME_BASE}/dc-summary`);
-    if(salesRes.ok){
-      const salesData = await salesRes.json();
-      allSales = salesData.sales || [];
-    }
+    if(!salesRes.ok) throw new Error(`HTTP ${salesRes.status}`);
+    const salesData = await salesRes.json();
+    allSales = (salesData.sales || []).map(i => ({ ...i, market: 'me' }));
+    meListings = salesData.listings || [];
+    meSalesStatus = { text: '', isErr: false };
   }catch(e){
     console.error('dc-summary fetch failed (Best Sellers/Highest Sales only):', e);
+    if(!allSales.length) meSalesStatus = { text: 'Could not reach the Magic Eden sales service. Try reloading in a moment.', isErr: true };
   }
-
-  render();
 }
 
 sortRowEl.querySelectorAll('.pill[data-sort]').forEach(p => {
@@ -535,9 +781,42 @@ sortRowEl.querySelectorAll('.pill[data-sort]').forEach(p => {
   });
 });
 
+ZurOS.mountMarketSwitch(document.getElementById('marketSwitch'), salesMarket, m => {
+  salesMarket = m;
+  render();
+});
+
+document.getElementById('periodRow').querySelectorAll('.pill[data-period]').forEach(p => {
+  p.addEventListener('click', () => {
+    document.getElementById('periodRow').querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    periodDays = Number(p.dataset.period);
+    render();
+  });
+});
+
+// ?view=best-sellers (or top-sales) opens straight onto a sales view;
+// ?period=7|30 picks the window. Makes "what's selling this week" linkable.
+(function applyUrlParams(){
+  const params = new URLSearchParams(window.location.search);
+  const view = params.get('view');
+  const sort = { 'best-sellers': 'top-sellers', 'top-sales': 'top-sales', 'floor': 'all', 'gainers': 'gainers', 'losers': 'losers' }[view] || null;
+  if(sort){
+    currentSort = sort;
+    sortRowEl.querySelectorAll('.pill[data-sort]').forEach(x => x.classList.toggle('active', x.dataset.sort === sort));
+  }
+  const period = Number(params.get('period'));
+  if([7, 30].includes(period)){
+    periodDays = period;
+    document.getElementById('periodRow').querySelectorAll('.pill').forEach(x => x.classList.toggle('active', Number(x.dataset.period) === period));
+  }
+})();
+
 const REFRESH_INTERVAL = 22 * 60 * 1000; // trails the Worker's own 20-min cron refresh
 load();
+loadOpenSea();
 setInterval(load, REFRESH_INTERVAL);
+setInterval(() => loadOpenSea(true), REFRESH_INTERVAL);
 </script>
 </body>
 </html>
